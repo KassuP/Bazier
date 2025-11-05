@@ -176,3 +176,52 @@ pub fn plot_two_trajectories(
     println!("✅ 双轨迹图已保存到：{}", output_path);
     Ok(())
 }
+
+pub fn plot_phase_from_csv(
+    input_csv: &str,
+    output_dir: &str,
+    file_name: &str,
+) -> Result<(), Box<dyn Error>>{
+    if !Path::new(output_dir).exists() {
+        std::fs::create_dir_all(output_dir)?;
+    }
+
+    // 读取 CSV 数据
+    let mut rdr = ReaderBuilder::new()
+        .has_headers(true)
+        .from_path(input_csv)?;
+
+    let mut x_vals = Vec::new();
+    let mut y_vals = Vec::new();
+
+    for result in rdr.records() {
+        let record = result?;
+        // 这里列的索引是从 0 开始：
+        // Step=0, x=1, y=2, vx=3, vy=4, Inside=5
+        let x: f64 = record[1].parse()?;  
+        let y: f64 = record[3].parse()?;  
+        x_vals.push(x);
+        y_vals.push(y);
+    }
+    
+    // 绘制轨迹
+    // ##########################################
+    let trace = Scatter::new(x_vals, y_vals)
+        .mode(Mode::Markers)
+        .name("PhaseX");
+  
+
+    let mut plot = Plot::new();
+    // draw_csv_trajectory("src/data/output.csv","src/plot","bezier").expect("Failed to save html");
+    plot.add_trace(trace);
+
+    // #############################################
+    // 构造保存路径
+    let output_path = format!("{}/{}.html", output_dir, file_name);
+
+    // 保存 HTML 文件
+    plot.write_html(output_path.clone());
+
+    println!("✅ 轨迹图已保存到：{}", output_path);
+    Ok(())
+}

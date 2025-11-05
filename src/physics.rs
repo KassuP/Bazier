@@ -186,3 +186,72 @@ pub fn simulate_motion_to_csv(
 
     Ok(())
 }
+
+pub fn simulate_motion_dissipative(
+    ball: &mut Ball,
+    boundary_points: &[(f64, f64)],
+    dt: f64,
+    steps: usize,
+    g: f64,
+    friction: f64,
+    restitution: f64, // 碰撞恢复系数 (0~1)
+    output_path: &str,
+) -> Result<(), Box<dyn Error>> {
+    use csv::WriterBuilder;
+
+    let mut wtr = WriterBuilder::new().from_path(output_path)?;
+    wtr.write_record(&["Step", "x", "y", "vx", "vy", "Inside"])?;
+
+    let mut was_inside = is_inside_boundary(ball, boundary_points);
+
+    for step in 0..steps {
+        // === 力与加速度 ===
+        let ax = -friction * ball.velocity.x;
+        let ay = -g - friction * ball.velocity.y;
+
+        // === 更新速度 ===
+        ball.velocity.x += ax * dt;
+        ball.velocity.y += ay * dt;
+
+        // === 更新位置 ===
+        ball.position.x += ball.velocity.x * dt;
+        ball.position.y += ball.velocity.y * dt;
+
+        let inside = is_inside_boundary(ball, boundary_points);
+
+        // 写入轨迹
+        wtr.write_record(&[
+            step.to_string(),
+            format!("{:.6}", ball.position.x),
+            format!("{:.6}", ball.position.y),
+            format!("{:.6}", ball.velocity.x),
+            format!("{:.6}", ball.velocity.y),
+            inside.to_string(),
+        ])?;
+
+        // === 边界反射 ===
+        if was_inside && !inside {
+            let (_, (nx, ny)) = nearest_segment_normal(ball.position.x, ball.position.y, boundary_points);
+
+            let vx = ball.velocity.x;
+            let vy = ball.velocity.y;
+            let dot = vx * nx + vy * ny;
+
+            // 部分弹性反射
+            ball.velocity.x = restitution * (vx - 2.0 * dot * nx);
+            ball.velocity.y = restitution * (vy - 2.0 * dot * ny);
+
+            println!(
+                "💥 碰撞！反射后速度=({:.3}, {:.3})",
+                ball.velocity.x, ball.velocity.y
+            );
+        }
+
+        was_inside = inside;
+    }
+
+    wtr.flush()?;
+    println!("✅ 轨迹已保存到 {}", output_path);
+
+    Ok(())
+}
