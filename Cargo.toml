@@ -1,0 +1,12 @@
+[package]
+name = "beizier"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+plotly = "0.8.0"  # 检查最新版本
+nalgebra = "0.32"       # 用于向量运算
+plotters = "0.3.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+csv = "1.3"
