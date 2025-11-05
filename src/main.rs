@@ -16,7 +16,7 @@ fn main(){
     // 创建粒子（小球）
     let particle = beizier::physics::Particle {
         position: beizier::Point::new(center_x, center_y), // 初始位置在边界中心
-        velocity: beizier::Point::new(0.6, 0.1), // 初始速度
+        velocity: beizier::Point::new(6.0, 0.1), // 初始速度
         mass: 1.0,
         radius: 0.02,
     };
@@ -30,7 +30,7 @@ fn main(){
     );
     
     // 运行模拟
-    simulation.run(10000); // 运行10000步
+    simulation.run(4); // 运行10000步
     
     // 绘制轨迹
     plot_trajectory(&simulation.trajectory, &simulation.boundary, "src/plot/trajectory.html").expect("Failed to save html");
